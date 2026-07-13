@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: trainer-paperwork-tools
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --threads 4 --timeout 120 app:app
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.13
+      - key: PAGE_ACCESS_TOKEN
+        sync: false
+      - key: VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: GRAPH_API_VERSION
+        value: v25.0
+      - key: LOG_LEVEL
+        value: INFO
