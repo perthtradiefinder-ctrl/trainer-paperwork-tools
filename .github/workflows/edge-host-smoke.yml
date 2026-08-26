@@ -1,6 +1,11 @@
 name: Edge Host Smoke
 
 on:
+  push:
+    branches:
+      - dustin-diesel-stages-7-10
+    paths:
+      - '.github/workflows/edge-host-smoke.yml'
   workflow_dispatch:
 
 permissions:
@@ -10,15 +15,25 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - name: Verify self-contained public demo
+      - name: Verify public demo shell
         run: |
           set -euo pipefail
-          URL="https://qalqydxztrmujbzixulr.supabase.co/functions/v1/dustin-diesel-demo"
-          curl --fail --silent --show-error --location "$URL" -o /tmp/index.html
+          BASE="https://qalqydxztrmujbzixulr.supabase.co/functions/v1"
+          curl --fail --silent --show-error --location "$BASE/dustin-diesel-demo" -o /tmp/index.html
           test -s /tmp/index.html
-          grep -q "Dustin & Diesel | Perth Training" /tmp/index.html
-          grep -q "dustin-diesel-demo-api" /tmp/index.html
-          grep -q "Sign in as Mak" /tmp/index.html
+          grep -q "Dustin &amp; Diesel | Perth Training" /tmp/index.html
+          grep -q "dustin-diesel-demo-css" /tmp/index.html
+          grep -q "dustin-diesel-demo-js" /tmp/index.html
+      - name: Verify hosted JavaScript and CSS
+        run: |
+          set -euo pipefail
+          BASE="https://qalqydxztrmujbzixulr.supabase.co/functions/v1"
+          curl --compressed --fail --silent --show-error --location "$BASE/dustin-diesel-demo-js" -o /tmp/app.js
+          curl --compressed --fail --silent --show-error --location "$BASE/dustin-diesel-demo-css" -o /tmp/styles.css
+          test -s /tmp/app.js
+          test -s /tmp/styles.css
+          node --check /tmp/app.js
+          grep -q "dustin-diesel-demo-api" /tmp/app.js
       - name: Verify Mak demo login API
         run: |
           set -euo pipefail
