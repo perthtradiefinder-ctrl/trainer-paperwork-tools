@@ -1,9 +1,7 @@
 name: Edge Host Smoke
 
 on:
-  push:
-    branches:
-      - dustin-diesel-stages-7-10
+  workflow_dispatch:
 
 permissions:
   contents: read
