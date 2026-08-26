@@ -32,6 +32,39 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run Work Queue and responsive tests
+      - name: Run Work Queue and responsive contract tests
         working-directory: dashboard
         run: npm test
+      - name: Smoke test live Dustin Diesel API
+        working-directory: dashboard
+        run: node tests/live-api-smoke.mjs
+
+  browser-acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright
+        working-directory: dashboard
+        run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Start local dashboard server
+        run: |
+          mkdir -p dashboard/artifacts
+          python3 -m http.server 4173 --directory dashboard >/tmp/dd-dashboard.log 2>&1 &
+          sleep 2
+      - name: Run desktop and iPhone-sized workflow acceptance
+        working-directory: dashboard
+        run: node tests/browser-acceptance.mjs
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage46-browser-acceptance
+          path: dashboard/artifacts/*.png
+          if-no-files-found: ignore
