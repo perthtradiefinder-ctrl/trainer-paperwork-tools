@@ -38,6 +38,19 @@ jobs:
       - name: Smoke test live Dustin Diesel API
         working-directory: dashboard
         run: node tests/live-api-smoke.mjs
+      - name: Package tested demo site
+        uses: actions/upload-artifact@v4
+        with:
+          name: dustin-diesel-demo-site
+          path: |
+            dashboard/index.html
+            dashboard/api.js
+            dashboard/app.js
+            dashboard/mock-data.js
+            dashboard/queue-utils.js
+            dashboard/styles.css
+            dashboard/stage710.css
+          if-no-files-found: error
 
   browser-acceptance:
     runs-on: ubuntu-latest
