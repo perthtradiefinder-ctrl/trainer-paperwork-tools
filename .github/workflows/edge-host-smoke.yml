@@ -1,0 +1,33 @@
+name: Edge Host Smoke
+
+on:
+  push:
+    branches:
+      - dustin-diesel-stages-7-10
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify hosted demo shell and assets
+        run: |
+          set -euo pipefail
+          BASE="https://qalqydxztrmujbzixulr.supabase.co/functions/v1/dustin-diesel-demo-web/"
+          curl --fail --silent --show-error --location "$BASE" -o /tmp/index.html
+          grep -q "Dustin & Diesel | Perth Training" /tmp/index.html
+          curl --fail --silent --show-error "${BASE}app.js" -o /tmp/app.js
+          curl --fail --silent --show-error "${BASE}styles.css" -o /tmp/styles.css
+          test -s /tmp/app.js
+          test -s /tmp/styles.css
+      - name: Verify Mak demo login API
+        run: |
+          set -euo pipefail
+          API="https://qalqydxztrmujbzixulr.supabase.co/functions/v1/dustin-diesel-demo-api"
+          curl --fail --silent --show-error \
+            -H 'Content-Type: application/json' \
+            --data '{"action":"login","username":"mak","pin":"2468"}' \
+            "$API" -o /tmp/login.json
+          grep -q '"token"' /tmp/login.json
