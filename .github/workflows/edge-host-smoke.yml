@@ -12,16 +12,15 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - name: Verify hosted demo shell and assets
+      - name: Verify self-contained public demo
         run: |
           set -euo pipefail
-          BASE="https://qalqydxztrmujbzixulr.supabase.co/functions/v1/dustin-diesel-demo-web/"
-          curl --fail --silent --show-error --location "$BASE" -o /tmp/index.html
+          URL="https://qalqydxztrmujbzixulr.supabase.co/functions/v1/dustin-diesel-demo"
+          curl --fail --silent --show-error --location "$URL" -o /tmp/index.html
+          test -s /tmp/index.html
           grep -q "Dustin & Diesel | Perth Training" /tmp/index.html
-          curl --fail --silent --show-error "${BASE}app.js" -o /tmp/app.js
-          curl --fail --silent --show-error "${BASE}styles.css" -o /tmp/styles.css
-          test -s /tmp/app.js
-          test -s /tmp/styles.css
+          grep -q "dustin-diesel-demo-api" /tmp/index.html
+          grep -q "Sign in as Mak" /tmp/index.html
       - name: Verify Mak demo login API
         run: |
           set -euo pipefail
