@@ -114,7 +114,7 @@ Stage 7–10 migrations visible in the live migration history include:
 - `stages_7_10_evidence_control_api`
 - `stages_7_10_full_acceptance_and_reset`
 
-The repository now also captures the final evidence-integrity control and the complete Stage 7–10 acceptance gate in `supabase/migrations/202608260008_stages_7_10_evidence_control_and_acceptance.sql`.
+The repository captures the final evidence-integrity control and the complete Stage 7–10 acceptance gate in `supabase/migrations/202608260008_stages_7_10_evidence_control_and_acceptance.sql`.
 
 ## Acceptance gate executed against the live Dustin-Diesel-Demo database
 
@@ -140,18 +140,47 @@ Expected Stage 7–10 baseline:
 - People: 50
 - Work items: 54
 - Pathway runs: 54
+- Human outcomes: 12
 - Training permits: 7
 - Permit-hour entries: 14
 
+Acceptance-only mutations must be absent after reset: no acceptance permit-hour entries, no acceptance development actions and no outcome inconsistency flags.
+
 ## Browser/API regression gates
 
-The branch retains:
+The branch retains and has passed:
 
 - Stage 1–6 browser regression
 - Stage 7–10 desktop pathway acceptance
 - Stage 7–10 390 × 844 mobile acceptance
 - live Dustin & Diesel API smoke across People and all seven pathway types
-- public Netlify WebKit/Safari smoke
+
+### Public Netlify serving gate — external blocker
+
+The public WebKit/Safari gate is currently blocked before application code is reached.
+
+Netlify control-plane state:
+
+- Site: `trainer-control-centre-demo`
+- Site ID: `57cf27bf-846b-4d8f-a9b8-9ef31275a082`
+- Current deploy ID: `6a8eb826fe683872f119a23e`
+- Deploy state reported by Netlify: `ready`
+- Project visitor controls: no password and no team-SSO requirement
+
+Direct external requests from independent GitHub-hosted runners return HTTP 503 from Netlify with the body:
+
+`{"error":"usage_exceeded","message":"Usage exceeded",...}`
+
+The same `usage_exceeded` response was independently confirmed for:
+
+- the trainer-control-centre-demo primary URL
+- the trainer-control-centre-demo deploy-specific URL
+- the QuickQuote Netlify site on the same team
+- the Yahoo Email Agent Netlify site on the same team
+
+This isolates the failure to the Netlify team/account serving layer rather than Dustin & Diesel HTML, browser code, Supabase, site access controls or the selected deploy. A code rebuild/redeploy cannot clear a team-level usage lock.
+
+The connected Netlify tools expose project, deploy, team, account, environment and access-control operations but do not expose billing/credit recovery, usage-limit reset or support-ticket creation. The remaining recovery action therefore must be completed in the Netlify account billing/usage controls or by Netlify support. Once the team is serving traffic again, rerun `.github/workflows/netlify-public-browser-smoke.yml`; it is intentionally fail-closed until the live public URL returns 200 and the Mak/54-row mobile smoke completes.
 
 ## Handoff rule
 
