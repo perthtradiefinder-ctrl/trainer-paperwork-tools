@@ -21,6 +21,33 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Diagnose Netlify serving state
+        run: |
+          node <<'EOF'
+          const targets = [
+            ['trainer-primary', 'https://trainer-control-centre-demo.netlify.app/'],
+            ['trainer-deploy', 'https://6a8eb826fe683872f119a23e--trainer-control-centre-demo.netlify.app/'],
+            ['same-team-quickquote', 'https://quickquote-paving-hardscapes.netlify.app/'],
+            ['same-team-yahoo', 'https://yahoo-email-agent.netlify.app/']
+          ];
+          for (const [name, url] of targets) {
+            try {
+              const response = await fetch(url, { redirect: 'follow' });
+              const body = (await response.text()).replace(/\s+/g, ' ').slice(0, 500);
+              console.log('NETLIFY_DIAGNOSTIC', JSON.stringify({
+                name,
+                url,
+                status: response.status,
+                server: response.headers.get('server'),
+                cache: response.headers.get('x-nf-request-id'),
+                body
+              }));
+            } catch (error) {
+              console.log('NETLIFY_DIAGNOSTIC_ERROR', JSON.stringify({ name, url, error: String(error) }));
+            }
+          }
+          EOF
+
       - name: Install Playwright WebKit
         run: |
           npm init -y >/dev/null 2>&1
