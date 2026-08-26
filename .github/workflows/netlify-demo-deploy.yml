@@ -1,0 +1,62 @@
+name: Deploy Dustin Diesel Demo
+
+on:
+  push:
+    branches:
+      - dustin-diesel-stages-7-10
+    paths:
+      - 'dashboard/**'
+      - '.github/workflows/netlify-demo-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_SITE_ID: 57cf27bf-846b-4d8f-a9b8-9ef31275a082
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require secure Netlify token
+        run: |
+          set -euo pipefail
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then
+            echo '::error::NETLIFY_AUTH_TOKEN is not configured in GitHub Actions secrets.'
+            exit 1
+          fi
+      - name: Deploy tested dashboard to production
+        run: |
+          set -euo pipefail
+          npx -y netlify-cli@latest deploy \
+            --dir=dashboard \
+            --prod \
+            --site="$NETLIFY_SITE_ID" \
+            --auth="$NETLIFY_AUTH_TOKEN"
+      - name: Smoke test public Netlify demo
+        run: |
+          set -euo pipefail
+          URL="https://trainer-control-centre-demo.netlify.app"
+          for i in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --location "$URL" -o /tmp/index.html; then
+              break
+            fi
+            sleep 5
+          done
+          test -s /tmp/index.html
+          grep -q "Dustin & Diesel | Perth Training" /tmp/index.html
+          curl --fail --silent --show-error --location "$URL/app.js" -o /tmp/app.js
+          curl --fail --silent --show-error --location "$URL/styles.css" -o /tmp/styles.css
+          test -s /tmp/app.js
+          test -s /tmp/styles.css
+      - name: Verify Mak demo login API
+        run: |
+          set -euo pipefail
+          API="https://qalqydxztrmujbzixulr.supabase.co/functions/v1/dustin-diesel-demo-api"
+          curl --fail --silent --show-error \
+            -H 'Content-Type: application/json' \
+            --data '{"action":"login","username":"mak","pin":"2468"}' \
+            "$API" -o /tmp/login.json
+          grep -q '"token"' /tmp/login.json
