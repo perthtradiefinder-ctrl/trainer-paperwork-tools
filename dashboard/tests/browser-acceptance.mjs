@@ -36,7 +36,7 @@ try{
   await desktop.locator(".ready-list").waitFor();
   assert.equal(await desktop.getByRole("button",{name:"Start assessment"}).isEnabled(),true);
   await desktop.getByRole("button",{name:"Start assessment"}).click();
-  await desktop.getByText("In Progress",{exact:true}).first().waitFor();
+  await desktop.locator(".drawer-summary").getByText("In Progress",{exact:true}).waitFor();
   await desktop.screenshot({path:"artifacts/stage46-desktop.png",fullPage:true});
 
   const mobile = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
