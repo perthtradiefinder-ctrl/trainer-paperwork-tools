@@ -61,18 +61,24 @@ jobs:
             await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
             await page.getByRole('heading', { name: 'Perth Training operations' }).waitFor({ timeout: 15000 });
             await page.getByRole('button', { name: 'Sign in as Mak' }).click();
-            await page.getByRole('heading', { name: 'Work Queue' }).waitFor({ timeout: 30000 });
 
+            await page.waitForFunction(() => document.querySelectorAll('.queue-cards .queue-card').length === 54, null, { timeout: 45000 });
+            await page.getByRole('heading', { name: 'Work Queue' }).waitFor({ timeout: 5000 });
+
+            await page.waitForFunction(() => true, null, { timeout: 1 });
             const queueEvent = apiEvents.find(e => e.action === 'queue');
+            const metaEvent = apiEvents.find(e => e.action === 'meta');
+            const peopleEvent = apiEvents.find(e => e.action === 'people');
             console.log('API_EVENTS_FINAL', JSON.stringify(apiEvents));
             console.log('VISIBLE_CARD_COUNT', await page.locator('.queue-cards .queue-card').count());
-            console.log('EMPTY_STATE_COUNT', await page.locator('.empty-state').count());
             assert.ok(queueEvent, 'queue API response was not observed');
             assert.equal(queueEvent.status, 200);
             assert.equal(queueEvent.rows, 54);
+            assert.ok(metaEvent && metaEvent.status === 200, 'meta API response missing or failed');
+            assert.ok(peopleEvent && peopleEvent.status === 200, 'people API response missing or failed');
+            assert.equal(peopleEvent.rows, 50);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-            const cards = page.locator('.queue-cards .queue-card');
-            assert.equal(await cards.count(), 54);
+            assert.equal(await page.locator('.queue-cards .queue-card').count(), 54);
             console.log('PASS public Netlify demo renders 54 live rows and Mak signs in at 390x844');
           } finally {
             await browser.close();
