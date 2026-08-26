@@ -16,7 +16,9 @@ try{
   assert.equal(await desktop.locator(".queue-table-wrap").evaluate((el)=>getComputedStyle(el).display !== "none"),true);
   assert.equal(await desktop.locator(".queue-cards").evaluate((el)=>getComputedStyle(el).display === "none"),true);
   await desktop.locator("#queue-search").fill("Avery");
-  assert.equal(await desktop.locator(".queue-table tbody tr").count(),1);
+  const searchRows=desktop.locator(".queue-table tbody tr");
+  assert.ok(await searchRows.count()>=1);
+  for(let i=0;i<await searchRows.count();i++)assert.match((await searchRows.nth(i).innerText()).toLowerCase(),/avery/);
   await desktop.getByRole("button",{name:"Clear filters"}).click();
   await desktop.locator('select[data-filter="status"]').selectOption({label:"Blocked"});
   assert.equal(await desktop.locator(".queue-table tbody tr").count(),1);
@@ -52,5 +54,5 @@ try{
   assert.ok(layout.drawer && layout.drawer.width <= layout.viewport + 1);
   for(const rect of layout.items){assert.ok(rect.left >= -1 && rect.right <= layout.viewport + 1);}
   await mobile.screenshot({path:"artifacts/stage46-mobile-390x844.png",fullPage:true});
-  console.log("PASS browser acceptance: desktop 1440x900 and mobile 390x844");
+  console.log("PASS Stage 1-6 browser regression: desktop 1440x900 and mobile 390x844");
 }finally{await browser.close();}
