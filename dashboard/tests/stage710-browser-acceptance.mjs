@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const base="http://127.0.0.1:4173/?mock=1";
 async function signIn(page){await page.goto(base,{waitUntil:"networkidle"});await page.getByRole("button",{name:"Sign in as Mak"}).click();await page.getByRole("heading",{name:"Work Queue"}).waitFor();}
-async function go(page,hash,heading){await page.evaluate((h)=>{location.hash=h;},hash);await page.getByRole("heading",{name:heading,exact:true}).waitFor();}
+async function go(page,hash,heading){await page.evaluate((h)=>{location.hash=h;},hash);await page.locator("h1").filter({hasText:heading}).first().waitFor();}
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:900}});await signIn(page);
