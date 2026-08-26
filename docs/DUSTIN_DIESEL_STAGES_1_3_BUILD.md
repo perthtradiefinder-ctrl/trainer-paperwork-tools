@@ -1,6 +1,6 @@
-# Dustin & Diesel — Stages 1–3 Build Control
+# Dustin & Diesel — Stages 1–3 Build Control and Handoff
 
-Status: **Implementation prepared; live Supabase execution pending dedicated project/environment creation.**
+Status: **COMPLETE — acceptance gates passed. Stop before Stages 4–6.**
 
 Controlling specification: `01_Stages_1-3_Database_Synthetic_Data_User_Roles.docx` supplied in the Dustin & Diesel project.
 
@@ -16,34 +16,65 @@ Controlling specification: `01_Stages_1-3_Database_Synthetic_Data_User_Roles.doc
 - Vendor names appear only as mocked/source-system examples
 - No autonomous competency, VOC, work-authorisation or site-access decision
 
-## Repository strategy
+## Repository and environment
 
-Historical repository retained: `perthtradiefinder-ctrl/trainer-paperwork-tools`
+Repository: `perthtradiefinder-ctrl/trainer-paperwork-tools`
 
-Historical `main` branch remains untouched.
+Historical `main` remains untouched.
 
-Stages 1–3 implementation branch:
+Stages 1–3 branch: `dustin-diesel-stages-1-3`
 
-`dustin-diesel-stages-1-3`
+Dedicated Supabase project:
 
-Do not merge this branch until migrations, seed/reset, RLS and every acceptance test pass on the dedicated Dustin & Diesel Supabase environment.
+- Name: `Dustin-Diesel-Demo`
+- Project ref: `qalqydxztrmujbzixulr`
+- Region: `ap-southeast-2`
+- State at handoff: healthy, synthetic baseline restored
 
-## Database environment strategy
+The separate `trade-quote-bot` Supabase project was not modified.
 
-Do **not** use the existing `trade-quote-bot` Supabase project.
+## Version-controlled database migrations
 
-Required dedicated environment:
+1. `202608260001_stages_1_3_core.sql`
+   - vendor-neutral normalized operational schema
+   - controlled enum/status models
+   - source provenance and freshness fields
+   - audit events and status-change audit triggers
+   - common operational views for People, Work Queue, Matrix, Dashboard, GAP and Handover
 
-1. Dustin & Diesel Supabase project for the controlled public-demo baseline.
-2. Separate Dustin & Diesel development configuration/branch for destructive testing and migration work.
-3. No live client data or credentials in either environment.
-4. Public-demo baseline is reset to deterministic synthetic fixtures before handoff.
+2. `202608260002_stages_1_3_security.sql`
+   - RLS across the demo operational model
+   - four synthetic roles
+   - same-organisation read boundaries
+   - trainer/admin/manager/supervisor write boundaries
+   - explicit management-approval enforcement
+   - security-invoker views
 
-## Version-controlled database files
+3. `202608260003_stages_1_3_demo_reset.sql`
+   - deterministic fixture UUIDs
+   - controlled `public.dd_reset_demo()` function
+   - reset scoped only to `fixture_key = 'org:perth-training'`
+   - stable fixture identities across resets
+   - reset not executable by `public`, `anon` or `authenticated`
 
-### `supabase/migrations/202608260001_stages_1_3_core.sql`
+4. `202608260004_stages_1_3_security_hardening.sql`
+   - fixes Supabase security-advisor findings
+   - private privileged role lookup helpers
+   - fixed function search paths
+   - removes unnecessary RPC exposure of internal trigger/security-definer functions
 
-Creates:
+5. `202608260005_stages_1_3_foreign_key_indexes.sql`
+   - covering indexes for operational foreign keys and later queue/profile joins
+
+6. `202608260006_stages_1_3_sites_org_index.sql`
+   - completes foreign-key index coverage for the site/organisation relation
+
+Also version controlled:
+
+- `supabase/seed.sql`
+- `supabase/tests/stages_1_3_acceptance.sql`
+
+## Core tables created
 
 - organisations
 - sites
@@ -71,105 +102,117 @@ Creates:
 - audit_events
 - app_configuration
 
-Also creates the controlled status types, source/freshness fields, audit triggers and single-source operational views for People, Work Queue, Matrix, Dashboard feed, GAP report and Handover.
+## Final synthetic baseline
 
-### `supabase/migrations/202608260002_stages_1_3_security.sql`
+Verified baseline after final reset:
 
-Creates:
+- People: **50**
+- Person requirements: **334**
+- Work items: **54**
+- Ready Checks: **50**
+- Training Permits: **7**
+- Synthetic app users: **4**
+- Required pathway types represented: **7 / 7**
+- Controlled workflow states represented: **11 / 11**
+- Blocked work items: **6**
+- Query work items: **4**
+- Closed work items: **4**
+- Required missing signatures: **20**
+- Delivered but paperwork-unchecked examples: **5**
+- Ready-to-File but unfiled examples: **5**
 
-- application-role helpers
-- same-organisation RLS
-- trainer/admin/manager operational write controls
-- supervisor training-request controls
-- management-approval enforcement triggers
-- security-invoker operational views
+Synthetic candidate codes use `DD-DEMO-###`.
 
-Authenticated Trainer sessions are not permitted to record Training Manager approval/sign-off actions.
+The `people` model contains no DOB, address, USI, licence number, passport number, Medicare number or other government-identifier field.
 
-### `supabase/migrations/202608260003_stages_1_3_demo_reset.sql`
+## Roles
 
-Creates a service-side deterministic reset function:
+Synthetic identities:
 
-`public.dd_reset_demo()`
+- Mak — Trainer Assessor
+- Taylor Demo Admin — Training Admin
+- Morgan Demo Manager — Training Manager
+- Sam Demo Supervisor — Supervisor
 
-The reset deletes/reloads only the synthetic fixture organisation identified by:
+The database distinguishes operational work from management approvals. An authenticated Trainer cannot write a Training Manager approval or sign-off. The acceptance suite also includes a positive manager control.
 
-`fixture_key = 'org:perth-training'`
+## Acceptance test results
 
-It uses deterministic UUIDs derived from fixture keys so test identities remain stable across resets.
+All six controlling acceptance tests passed on the dedicated Supabase project, and the suite was rerun after security hardening.
 
-The function is revoked from `public`, `anon` and `authenticated`; it is intended for controlled service/database administration only.
+1. **PASS — single source of truth**
+   - one `person_requirements` record was changed
+   - People, Work Queue, Matrix, Dashboard feed, Training GAP report and Handover feed all reflected the same changed record
 
-### `supabase/seed.sql`
+2. **PASS — deterministic reset**
+   - reset executed twice
+   - seeded record counts were identical
+   - stable fixture IDs for representative Person and Work Item records remained identical
 
-Calls the deterministic demo reset.
+3. **PASS — negative permit hours rejected**
+   - database check constraint rejected a negative `permit_hours.hours` write
 
-### `supabase/tests/stages_1_3_acceptance.sql`
+4. **PASS — invalid status rejected**
+   - invalid workflow enum value was rejected by PostgreSQL
 
-Runs the controlling acceptance tests transactionally and rolls back at completion.
+5. **PASS — synthetic-only identity controls**
+   - prohibited government-identifier fields are absent from `people`
+   - every candidate code is demo-scoped
+   - stored signature references are synthetic-only
 
-## Synthetic population design
+6. **PASS — management role boundary**
+   - Trainer attempt to record management approval was rejected
+   - Training Manager positive control succeeded
 
-The approved baseline generates:
+Additional definition-of-done checks also passed:
 
-- exactly 50 synthetic people
-- four synthetic application identities/roles
-- varied departments and plant/operator roles
-- current, expiring, expired, required-not-completed and Query requirement examples
-- all seven required pathway types
-- all eleven controlled workflow states
-- Ready and Blocked examples
-- missing-signature examples
-- Delivered but paperwork-unchecked examples
-- Ready-to-File but unfiled examples
-- open Training Permits with positive hour entries
-- External Training Request examples
-- recurring training-period tasks
-- mocked source/freshness states
-- multiple simultaneous work items for a subset of candidates where source fixtures permit
+- all seven pathways represented
+- all eleven workflow states represented
+- no duplicate active person/requirement pair
+- Blocked, Query and Closed examples exist
+- missing-signature example exists
+- Delivered-but-unchecked example exists
+- checked-but-unfiled example exists
 
-Synthetic person identifiers use the explicit form `DD-DEMO-###`.
+## Security and performance review
 
-No DOB, address, USI, licence number, passport, Medicare number or government identifier field is included in the `people` model.
+Supabase security advisor after hardening: **0 findings**.
 
-## Human-control design
+Supabase performance advisor after indexing: **no unindexed-foreign-key findings**.
 
-The database separates:
+The performance advisor reports fresh indexes as `unused_index` INFO items. This is expected before a new demo workload has generated index-usage statistics and is not treated as a defect at this stage.
 
-- system administrative workflow state
-- evidence completeness
-- Ready Check result
-- human-entered assessment outcome
-- management approval/sign-off
-- source-system/final-record state
+## Demo reset and source provenance
 
-A seeded `Competent` outcome is explicitly labelled in the synthetic assessment note as a **synthetic human-entered demo outcome**, not an autonomous system decision.
+The demo reset is deliberately service/database-administration only. The inspection SQL connection is read-only and correctly cannot invoke it. Initial seeding and test resets were therefore executed through controlled database migrations without relaxing reset permissions.
 
-Blocked work retains an explicit reason and next action and does not silently progress.
+Mock source systems include examples such as STEMS One, LMS One, Egnyte and Microsoft 365. They are explicitly marked as mock/demo sources; no live client write-back or credentials are present.
 
-## Acceptance tests
+## Defects at Stage 3 handoff
 
-The acceptance suite verifies:
+### Open functional defects
 
-1. One changed `person_requirements` record is reflected through People, Work Queue, Matrix, Dashboard feed, GAP report and Handover feed.
-2. Two consecutive resets preserve counts and stable fixture IDs.
-3. Negative permit hours are rejected by the database.
-4. Invalid workflow status values are rejected.
-5. People contain no government-identifier fields, candidate codes are demo-scoped, and signature references are synthetic.
-6. An authenticated Trainer is rejected when attempting to record Training Manager approval, while a Training Manager positive control succeeds.
+**None identified.**
 
-Additional definition-of-done checks verify all pathways/states are represented, duplicate active person-requirement pairs do not exist, and required Blocked/Query/Closed/missing-signature/delivered-unchecked/checked-unfiled fixtures exist.
+### Known handoff notes
 
-## Stage gate
+- The four `app_users` identities are deterministic synthetic role fixtures, not real Supabase Auth accounts. Stages 4–6 can bind demo sign-in identities to these roles when the branded application shell is implemented.
+- No branded frontend work has been started in this branch.
+- No production/client API connection has been created.
+- Newly created database indexes may remain marked unused until the frontend/workload begins exercising them.
 
-Do not begin Stages 4–6 until:
+## Exact handoff state for Stages 4–6
 
-- the dedicated Supabase environment exists
-- all three migrations apply successfully
-- the seed/reset succeeds twice
-- the acceptance suite returns `PASS`
-- Supabase security advisors have been reviewed and critical findings fixed
-- the final synthetic baseline is restored
-- the branch commit/release identifier and test evidence are recorded
+Stages 4–6 may now build against this database foundation.
 
-No branded frontend feature work is part of this branch yet.
+Use the same records and views; do not create a second hard-coded frontend dataset.
+
+The next build must preserve these gates:
+
+- Blocked prerequisites cannot silently progress
+- Delivered, Paperwork Check Required, Ready to File and Filed or Sent remain distinct
+- human competency/outcome and management approval remain explicit human actions
+- source/freshness state remains visible
+- no real worker data or live client credentials are introduced
+
+**STOP POINT REACHED: Stages 1–3 complete. No Stage 4–6 frontend implementation performed.**
