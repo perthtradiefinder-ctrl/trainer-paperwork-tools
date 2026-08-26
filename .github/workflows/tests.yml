@@ -58,13 +58,16 @@ jobs:
           mkdir -p dashboard/artifacts
           python3 -m http.server 4173 --directory dashboard >/tmp/dd-dashboard.log 2>&1 &
           sleep 2
-      - name: Run desktop and iPhone-sized workflow acceptance
+      - name: Run Stage 1-6 browser regression
         working-directory: dashboard
         run: node tests/browser-acceptance.mjs
+      - name: Run Stage 7-10 desktop and iPhone pathway acceptance
+        working-directory: dashboard
+        run: node tests/stage710-browser-acceptance.mjs
       - name: Upload browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stage46-browser-acceptance
+          name: stage710-browser-acceptance
           path: dashboard/artifacts/*.png
           if-no-files-found: ignore
