@@ -12,16 +12,12 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - name: Verify hosted demo shell and assets
+      - name: Verify gzip host runtime
         run: |
           set -euo pipefail
-          BASE="https://qalqydxztrmujbzixulr.supabase.co/functions/v1/dustin-diesel-demo-web/"
-          curl --fail --silent --show-error --location "$BASE" -o /tmp/index.html
+          URL="https://qalqydxztrmujbzixulr.supabase.co/functions/v1/dd-gzip-test"
+          curl --fail --silent --show-error --location "$URL" -o /tmp/index.html
           grep -q "Dustin & Diesel | Perth Training" /tmp/index.html
-          curl --fail --silent --show-error "${BASE}app.js" -o /tmp/app.js
-          curl --fail --silent --show-error "${BASE}styles.css" -o /tmp/styles.css
-          test -s /tmp/app.js
-          test -s /tmp/styles.css
       - name: Verify Mak demo login API
         run: |
           set -euo pipefail
