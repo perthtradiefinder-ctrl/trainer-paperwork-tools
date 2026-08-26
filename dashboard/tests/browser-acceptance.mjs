@@ -44,7 +44,7 @@ try{
   assert.equal(await mobile.locator(".queue-table-wrap").evaluate((el)=>getComputedStyle(el).display === "none"),true);
   assert.equal(await mobile.locator(".queue-cards").evaluate((el)=>getComputedStyle(el).display !== "none"),true);
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
-  await mobile.locator('button[data-open="w-blocked"]').first().click();
+  await mobile.locator('.queue-cards button[data-open="w-blocked"]').first().click();
   await mobile.locator(".ready-list").waitFor();
   assert.equal(await mobile.locator(".ready-item").count(),9);
   assert.equal(await mobile.getByRole("button",{name:"Start assessment"}).isDisabled(),true);
