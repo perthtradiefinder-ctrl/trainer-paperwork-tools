@@ -1,4 +1,5 @@
 name: Netlify Public Browser Smoke
+# Stage 7-10 release gate: validate the deployed public demo with iPhone Safari/WebKit.
 
 on:
   push:
