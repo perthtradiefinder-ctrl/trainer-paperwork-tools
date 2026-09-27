@@ -60,3 +60,5 @@ jobs:
             --data '{"action":"login","username":"mak","pin":"2468"}' \
             "$API" -o /tmp/login.json
           grep -q '"token"' /tmp/login.json
+
+# Deployment linkage verified for the consolidated Netlify account.
