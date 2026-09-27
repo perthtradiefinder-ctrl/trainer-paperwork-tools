@@ -114,3 +114,5 @@ jobs:
           }
           EOF
           node smoke.mjs
+
+# Smoke run requested after deployment-linkage repair.
